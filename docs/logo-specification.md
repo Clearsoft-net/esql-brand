@@ -214,6 +214,7 @@ Editable text sources live in `logo/source/` and `icon/source/`. Outlined distri
 | `icon/exports/svg/adaptive-icon-foreground.svg` | Android adaptive icon — transparent `#FFFFFF` Dual Join foreground |
 | `icon/exports/svg/adaptive-icon-background.svg` | Android adaptive icon — solid `#000000` background |
 | `icon/exports/svg/themed-icon.svg` | Android themed icon — single-color Dual Join (system-tinted) |
+| `icon/exports/svg/safari-pinned-tab.svg` | Safari pinned-tab mask icon — single-color Dual Join (`108×108`, no tile) |
 | `social/exports/og-image.svg` | Open Graph card — `1200×630` (`#000000`) |
 | `social/exports/avatar.svg` | Social avatar — `512×512` (`#000000` + `07-dark-icon-only`) |
 
