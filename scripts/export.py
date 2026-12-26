@@ -8,6 +8,7 @@ Paths resolve from the repository root, so the script can be run from anywhere.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -85,11 +86,16 @@ LOGO_SCALES = (1, 2, 3)
 LOGO_BORDER = 8
 ICON_SIZES = (16, 22, 24, 32, 48, 64, 128, 180, 192, 256, 512, 1024)
 ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
-FAVICON_SIZES = (16, 32, 48)
+FAVICON_ICO_SIZES = (16, 32, 48)
+FAVICON_PNG_SIZES = (16, 32, 48, 96, 100)
 PLATFORM_ICON_SIZES = (192, 512)
 APPLE_TOUCH_SIZE = 180
 MASKABLE_SIZES = (192, 512)
 ADAPTIVE_SIZE = 432
+MANIFEST_ICONS = (
+    *((f"android-chrome-{size}x{size}.png", size, "any") for size in PLATFORM_ICON_SIZES),
+    *((f"maskable-{size}x{size}.png", size, "maskable") for size in MASKABLE_SIZES),
+)
 SOCIAL_DIR = ROOT / "social/exports"
 BACKGROUND_SVGS = {
     "01-dark-horizontal-bg": "#000000",
@@ -263,19 +269,43 @@ def build_ico():
         print(f"ico     {out.relative_to(ROOT)}")
 
 
+def web_manifest():
+    return json.dumps(
+        {
+            "name": "esql",
+            "short_name": "esql",
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            "background_color": "#000000",
+            "theme_color": "#000000",
+            "icons": [
+                {
+                    "src": name,
+                    "sizes": f"{size}x{size}",
+                    "type": "image/png",
+                    "purpose": purpose,
+                }
+                for name, size, purpose in MANIFEST_ICONS
+            ],
+        },
+        indent=2,
+    ) + "\n"
+
+
 def build_platform():
     light = ROOT / "icon/exports/svg" / "08-light-icon-only.svg"
     maskable = ROOT / "icon/exports/svg" / "maskable-icon.svg"
     web = ROOT / "icon/exports/web"
 
-    for size in FAVICON_SIZES:
+    for size in FAVICON_PNG_SIZES:
         out = web / f"favicon-{size}x{size}.png"
         render(icon_source("08-light-icon-only", size, (16,)), out, size)
         print(f"web     {out.relative_to(ROOT)}")
 
     with tempfile.TemporaryDirectory() as tmp:
         blobs = []
-        for size in FAVICON_SIZES:
+        for size in FAVICON_ICO_SIZES:
             frame = Path(tmp) / f"{size}.png"
             render(icon_source("08-light-icon-only", size, (16,)), frame, size, depth=8)
             blobs.append((size, frame.read_bytes()))
@@ -316,6 +346,14 @@ def build_platform():
         ROOT / "icon/exports/svg" / "08-light-icon-small.svg",
         web / "favicon.svg",
     )
+    copy_asset(
+        ROOT / "icon/exports/svg" / "safari-pinned-tab.svg",
+        web / "safari-pinned-tab.svg",
+    )
+
+    manifest = web / "site.webmanifest"
+    manifest.write_text(web_manifest(), encoding="utf-8")
+    print(f"web     {manifest.relative_to(ROOT)}")
 
 
 def build_macos():
@@ -583,7 +621,7 @@ def check():
             errors.append(f"{ico.relative_to(ROOT)}: frames {ico_sizes(ico)}")
 
     web = ROOT / "icon/exports/web"
-    for size in FAVICON_SIZES:
+    for size in FAVICON_PNG_SIZES:
         expect_png(web / f"favicon-{size}x{size}.png", (size, size))
     expect_png(web / "apple-touch-icon.png", (APPLE_TOUCH_SIZE, APPLE_TOUCH_SIZE))
     for size in PLATFORM_ICON_SIZES:
@@ -601,6 +639,7 @@ def check():
         )
     for name in (
         "favicon.svg",
+        "safari-pinned-tab.svg",
         "android-adaptive-foreground.svg",
         "android-adaptive-background.svg",
         "android-themed-icon.svg",
@@ -612,8 +651,14 @@ def check():
     checked += 1
     if not favicon.exists():
         errors.append("missing icon/exports/web/favicon.ico")
-    elif tuple(ico_sizes(favicon)) != tuple((size, size) for size in FAVICON_SIZES):
+    elif tuple(ico_sizes(favicon)) != tuple((size, size) for size in FAVICON_ICO_SIZES):
         errors.append(f"favicon.ico: frames {ico_sizes(favicon)}")
+    manifest = web / "site.webmanifest"
+    checked += 1
+    if not manifest.exists():
+        errors.append(f"missing {manifest.relative_to(ROOT)}")
+    elif manifest.read_text(encoding="utf-8") != web_manifest():
+        errors.append(f"{manifest.relative_to(ROOT)}: stale; run make platform")
 
     icns = ROOT / "icon/exports/macos/AppIcon.icns"
     checked += 1

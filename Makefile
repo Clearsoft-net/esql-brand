@@ -32,7 +32,7 @@ help: ## Show this help message
 	@echo "  logos           Render logo PNGs at 1x, 2x, and 3x"
 	@echo "  macos           Build macOS AppIcon.icns"
 	@echo "  outline         Rebuild logo/exports/svg/ and icon/exports/svg/ from source/"
-	@echo "  platform        Build favicon, PWA, maskable, adaptive, themed, Apple touch, and Android set"
+	@echo "  platform        Build favicons, web manifest, mask icon, PWA, maskable, adaptive, themed, Apple touch, and Android set"
 	@echo "  serve           Serve the brand showcase locally on http://127.0.0.1:$(PORT)"
 	@echo "  social          Build Open Graph card and social avatar in social/exports/"
 
@@ -70,7 +70,7 @@ macos: ## Build macOS AppIcon.icns
 outline: ## Rebuild logo/exports/svg/ and icon/exports/svg/ from source/
 	$(PYTHON) scripts/outline.py
 
-platform: ## Build favicon, PWA, maskable, adaptive, themed, Apple touch, and Android set
+platform: ## Build favicons, web manifest, mask icon, PWA, maskable, adaptive, themed, Apple touch, and Android set
 	$(EXPORT) platform
 
 serve: ## Serve the brand showcase locally on http://127.0.0.1:$(PORT)
